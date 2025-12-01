@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8" />
+<title>Tic Tac Toe Hard AI + Economy</title>
+
+<style>
+
+/* ================== GLOBAL BACKGROUND ================== */
+body{
+    margin:0;
+    background:#050505;
+    font-family:Arial;
+    color:white;
+    overflow:hidden;
+    animation:bodyGlow 10s infinite linear;
+}
+
+@keyframes bodyGlow{
+    0%{background:#050505;}
+    25%{background:#08001b;}
+    50%{background:#001d29;}
+    75%{background:#1b0022;}
+    100%{background:#050505;}
+}
+
+/* ================== START SCREEN ================== */
+#startScreen{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(45deg,#00f,#0ff,#a000ff);
+    animation:hueSpin 7s infinite linear;
+}
+
+@keyframes hueSpin{
+    0%{filter:hue-rotate(0deg);}
+    100%{filter:hue-rotate(360deg);}
+}
+
+.startBtn{
+    padding:20px 40px;
+    font-size:32px;
+    background:#000;
+    border:3px solid #0ff;
+    border-radius:12px;
+    cursor:pointer;
+    color:#0ff;
+    box-shadow:0 0 15px #0ff;
+    animation:btnPulse 2s infinite ease-in-out;
+}
+
+@keyframes btnPulse{
+    0%{box-shadow:0 0 10px #0ff;}
+    50%{box-shadow:0 0 25px #0ff;}
+    100%{box-shadow:0 0 10px #0ff;}
+}
+
+/* ================== GAME ================== */
+#gameContainer{
+    position:absolute;
+    inset:0;
+    display:none;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+}
+
+/* ================== GRID ================== */
+.grid{
+    width:330px;
+    height:330px;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:5px;
+    animation:gridGlow 4s infinite alternate;
+}
+
+@keyframes gridGlow{
+    0%{filter:drop-shadow(0 0 10px #0ff);}
+    100%{filter:drop-shadow(0 0 22px #00f);}
+}
+
+/* ================== CELLS ================== */
+.cell{
+    background:#0d0d0d;
+    border:2px solid #0ff;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:70px;
+    cursor:pointer;
+    border-radius:10px;
+    transition:0.3s;
+    box-shadow:0 0 8px #00ffff55 inset;
+}
+
+.cell:hover{
+    background:#111;
+    border-color:#9d00ff;
+    box-shadow:0 0 20px #9d00ff;
+    transform:scale(1.05);
+}
+
+/* X & O Animations */
+.xAnim{animation:popX 0.3s ease, neonX 1s infinite alternate;}
+.oAnim{animation:popO 0.3s ease, neonO 1s infinite alternate;}
+
+@keyframes popX{
+    from{transform:scale(0);}
+    to{transform:scale(1);}
+}
+
+@keyframes popO{
+    from{transform:scale(0);}
+    to{transform:scale(1);}
+}
+
+@keyframes neonX{
+    0%{text-shadow:0 0 10px #ff0055;}
+    100%{text-shadow:0 0 25px #ff0055;}
+}
+
+@keyframes neonO{
+    0%{text-shadow:0 0 10px #00ffff;}
+    100%{text-shadow:0 0 25px #00ffff;}
+}
+
+/* ================== WINNER TEXT ================== */
+#winnerText{
+    font-size:45px;
+    margin-top:20px;
+    opacity:0;
+    transition:0.5s;
+    animation:winnerPulse 1.5s infinite;
+}
+
+@keyframes winnerPulse{
+    0%{text-shadow:0 0 10px #00ffff;}
+    50%{text-shadow:0 0 30px #00ffff;}
+    100%{text-shadow:0 0 10px #00ffff;}
+}
+
+/* ================== COINS BOX ================== */
+#coinsBox{
+    position:absolute;
+    top:20px;
+    right:20px;
+    background:#000000a8;
+    padding:12px 18px;
+    font-size:22px;
+    border:2px solid #0ff;
+    border-radius:10px;
+    box-shadow:0 0 20px #00eaffaa;
+    animation:coinBoxGlow 3s infinite ease-in-out;
+}
+
+@keyframes coinBoxGlow{
+    0%{box-shadow:0 0 12px #00eaff;}
+    50%{box-shadow:0 0 30px #8300ff;}
+    100%{box-shadow:0 0 12px #00eaff;}
+}
+
+/* ================== REWARD BUTTONS ================== */
+#dailyBtn, #airdropBtn {
+    margin-top:15px;
+    background:#000;
+    color:#0ff;
+    border:2px solid #0ff;
+    padding:8px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    animation:btnPulseSmall 2s infinite alternate;
+}
+
+@keyframes btnPulseSmall{
+    0%{box-shadow:0 0 5px #00ffff;}
+    100%{box-shadow:0 0 15px #00ffff;}
+}
+
+/* ================== POPUP ================== */
+.popup{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%) scale(0);
+    background:#111;
+    padding:30px;
+    border:3px solid #0ff;
+    border-radius:15px;
+    text-align:center;
+    font-size:26px;
+    transition:0.3s;
+    box-shadow:0 0 25px #00eaff;
+}
+
+.popup.show{
+    transform:translate(-50%,-50%) scale(1);
+}
+
+</style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div id="startScreen">
+    <h1 style="font-size:55px;">Tic Tac Toe</h1>
+    <button class="startBtn" onclick="startGame()">Start Game</button>
+</div>
+
+<!-- GAME CONTAINER -->
+<div id="gameContainer">
+
+    <div id="coinsBox">
+        Coins: <span id="coins">0</span>
+        <br>
+        Combo: <span id="combo">0</span>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <h2 id="winnerText"></h2>
+
+    <button id="dailyBtn" onclick="claimDaily()">Claim Daily Reward</button>
+    <button id="airdropBtn" onclick="claimAirdrop()">Airdrop (Locked)</button>
+
+</div>
+
+<!-- POPUP -->
+<div id="popup" class="popup"></div>
+
+<!-- ======= SOUNDS ======= -->
+<audio id="bgMusic" loop>
+    <source src="https://cdn.pixabay.com/download/audio/2023/03/15/audio_7e8bcb1a03.mp3?filename=cyberpunk-ambient-143822.mp3">
+</audio>
+
+<audio id="clickSound">
+    <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_4430ed52d5.mp3?filename=click-124467.mp3">
+</audio>
+
+<audio id="winSound">
+    <source src="https://cdn.pixabay.com/download/audio/2021/08/04/audio_e8fe1b9290.mp3?filename=success-fanfare-trumpets-6185.mp3">
+</audio>
+
+<script>
+
+/* =====================================================
+   VARIABLES + LOCALSTORAGE
+   ===================================================== */
+let board = ["","","","","","","","",""];
+let coins = +localStorage.getItem("coins") || 0;
+let combo = +localStorage.getItem("combo") || 0;
+let lastDaily = +localStorage.getItem("lastDaily") || 0;
+let ai = "O";
+
+let airdropUnlock = 1000 * 60 * 60 * 24 * 150; // 5 months
+let airdropStart = +localStorage.getItem("airStart") || Date.now();
+
+document.getElementById("coins").innerText = coins;
+document.getElementById("combo").innerText = combo;
+
+/* ================== START GAME ================== */
+function startGame(){
+    document.getElementById("startScreen").style.display="none";
+    document.getElementById("gameContainer").style.display="flex";
+    document.getElementById("bgMusic").play();
+    drawBoard();
+}
+
+/* ================== DRAW BOARD ================== */
+function drawBoard(){
+    let g=document.getElementById("grid");
+    g.innerHTML="";
+    board.forEach((v,i)=>{
+        let c=document.createElement("div");
+        c.className="cell";
+        c.onclick=()=>playerMove(i,c);
+        c.innerHTML=v;
+        g.appendChild(c);
+    });
+}
+
+/* ================== PLAYER MOVE ================== */
+function playerMove(i,c){
+    if(board[i]!="") return;
+    board[i]="X";
+    c.innerHTML="X";
+    c.classList.add("xAnim");
+    document.getElementById("clickSound").play();
+
+    if(checkWin("X")){
+        return win("You Win!",true);
+    }
+    if(isDraw()) return draw();
+
+    setTimeout(aiMove,350);
+}
+
+/* ================== AI (MINIMAX) ================== */
+function aiMove(){
+    let best = -9999;
+    let move;
+
+    for(let i=0;i<9;i++){
+        if(board[i]==""){
+            board[i]="O";
+            let score = minimax(board,0,false);
+            board[i]="";
+            if(score>best){best=score; move=i;}
+        }
+    }
+
+    board[move]="O";
+    let c = document.getElementsByClassName("cell")[move];
+    c.innerHTML="O";
+    c.classList.add("oAnim");
+
+    if(checkWin("O")) return win("AI Wins!",false);
+    if(isDraw()) return draw();
+}
+
+function minimax(b,depth,isMax){
+    if(checkStatic(b,"O")) return 10-depth;
+    if(checkStatic(b,"X")) return depth-10;
+    if(b.every(x=>x!="")) return 0;
+
+    if(isMax){
+        let best=-9999;
+        for(let i=0;i<9;i++){
+            if(b[i]==""){
+                b[i]="O";
+                best=Math.max(best,minimax(b,depth+1,false));
+                b[i]="";
+            }
+        }
+        return best;
+    } else {
+        let best=9999;
+        for(let i=0;i<9;i++){
+            if(b[i]==""){
+                b[i]="X";
+                best=Math.min(best,minimax(b,depth+1,true));
+                b[i]="";
+            }
+        }
+        return best;
+    }
+}
+
+/* ================== WIN CHECK ================== */
+function checkStatic(b,p){
+    let w=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    return w.some(a=>a.every(i=>b[i]==p));
+}
+
+function checkWin(p){
+    return checkStatic(board,p);
+}
+
+function isDraw(){
+    return board.every(x=>x!="");
+}
+
+/* ================== WIN ================== */
+function win(msg,playerWin){
+    document.getElementById("winSound").play();
+    showWinner(msg);
+
+    if(playerWin){
+        coins += 3;
+        combo++;
+    } else {
+        combo = 0;
+    }
+
+    save();
+    reset();
+}
+
+/* ================== DRAW ================== */
+function draw(){
+    showWinner("Draw!");
+    coins+=1;
+    save();
+    reset();
+}
+
+/* ================== SHOW WINNER ================== */
+function showWinner(msg){
+    let w=document.getElementById("winnerText");
+    w.innerText=msg;
+    w.style.opacity="1";
+    setTimeout(()=>w.style.opacity="0",2000);
+}
+
+/* ================== RESET ================== */
+function reset(){
+    board=["","","","","","","","",""];
+    setTimeout(drawBoard,1200);
+}
+
+/* ================== DAILY REWARD ================== */
+function claimDaily(){
+    let now=Date.now();
+    if(now-lastDaily < 1000*60*60*24){
+        return popup("Already claimed!");
+    }
+    combo++;
+    let reward = 5 + combo*3;
+    coins += reward;
+    lastDaily = now;
+    save();
+    popup("Daily Reward +" + reward);
+}
+
+/* ================== AIRDROP (5 MONTHS) ================== */
+function claimAirdrop(){
+    let now=Date.now();
+    if(now-airdropStart < airdropUnlock){
+        let left = airdropUnlock - (now-airdropStart);
+        let days = Math.floor(left/(1000*60*60*24));
+        return popup("Airdrop unlocks in "+days+" days");
+    }
+
+    let reward = Math.floor(Math.random()*50)+50;
+    coins+=reward;
+    airdropStart = Date.now();
+    save();
+    popup("Airdrop +" + reward);
+}
+
+/* ================== POPUP ================== */
+function popup(msg){
+    let p=document.getElementById("popup");
+    p.innerText=msg;
+    p.classList.add("show");
+    setTimeout(()=>p.classList.remove("show"),2000);
+}
+
+/* ================== SAVE ================== */
+function save(){
+    localStorage.setItem("coins",coins);
+    localStorage.setItem("combo",combo);
+    localStorage.setItem("lastDaily",lastDaily);
+    localStorage.setItem("airStart",airdropStart);
+
+    document.getElementById("coins").innerText = coins;
+    document.getElementById("combo").innerText = combo;
+}
+
+</script>
+</body>
+</html>
